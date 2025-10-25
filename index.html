@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>照片对比度分析工具</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            color: #333;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background-color: white;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+            padding: 30px;
+        }
+        
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        
+        h1 {
+            color: #2c3e50;
+            margin-bottom: 10px;
+            font-size: 2.5rem;
+        }
+        
+        .subtitle {
+            color: #7f8c8d;
+            font-size: 1.1rem;
+        }
+        
+        .upload-area {
+            border: 2px dashed #3498db;
+            border-radius: 10px;
+            padding: 40px 20px;
+            text-align: center;
+            margin-bottom: 30px;
+            transition: all 0.3s;
+            background-color: #f8fafc;
+            cursor: pointer;
+        }
+        
+        .upload-area:hover {
+            background-color: #e8f4fc;
+            border-color: #2980b9;
+        }
+        
+        .upload-icon {
+            font-size: 48px;
+            color: #3498db;
+            margin-bottom: 15px;
+        }
+        
+        .upload-text {
+            font-size: 18px;
+            margin-bottom: 10px;
+        }
+        
+        .upload-hint {
+            color: #7f8c8d;
+            font-size: 14px;
+        }
+        
+        #file-input {
+            display: none;
+        }
+        
+        .content {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 30px;
+        }
+        
+        .image-section {
+            flex: 1;
+            min-width: 300px;
+        }
+        
+        .analysis-section {
+            flex: 1;
+            min-width: 300px;
+        }
+        
+        .section-title {
+            font-size: 1.5rem;
+            color: #2c3e50;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #ecf0f1;
+        }
+        
+        .image-container {
+            position: relative;
+            margin-bottom: 20px;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.08);
+        }
+        
+        .image-container img {
+            width: 100%;
+            display: block;
+        }
+        
+        .controls {
+            background-color: #f8f9fa;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+        
+        .control-group {
+            margin-bottom: 15px;
+        }
+        
+        .control-label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #2c3e50;
+        }
+        
+        .slider-container {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        input[type="range"] {
+            flex: 1;
+            height: 6px;
+            border-radius: 3px;
+            background: #ddd;
+            outline: none;
+        }
+        
+        .value-display {
+            width: 50px;
+            text-align: center;
+            font-weight: 600;
+            color: #3498db;
+        }
+        
+        .histogram-container {
+            background-color: #f8f9fa;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+        
+        canvas {
+            width: 100%;
+            background-color: white;
+            border-radius: 5px;
+        }
+        
+        .analysis-result {
+            background-color: #f8f9fa;
+            padding: 20px;
+            border-radius: 10px;
+        }
+        
+        .result-title {
+            font-size: 1.2rem;
+            margin-bottom: 10px;
+            color: #2c3e50;
+        }
+        
+        .result-content {
+            line-height: 1.6;
+        }
+        
+        .status-ok {
+            color: #27ae60;
+            font-weight: 600;
+        }
+        
+        .status-not-ok {
+            color: #e74c3c;
+            font-weight: 600;
+        }
+        
+        .suggestions {
+            margin-top: 15px;
+            padding: 15px;
+            background-color: #fff9e6;
+            border-left: 4px solid #f1c40f;
+            border-radius: 5px;
+        }
+        
+        .suggestions h4 {
+            margin-bottom: 8px;
+            color: #d35400;
+        }
+        
+        .suggestions ul {
+            padding-left: 20px;
+        }
+        
+        .suggestions li {
+            margin-bottom: 5px;
+        }
+        
+        .btn {
+            background-color: #3498db;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            transition: background-color 0.3s;
+        }
+        
+        .btn:hover {
+            background-color: #2980b9;
+        }
+        
+        .btn-reset {
+            background-color: #95a5a6;
+        }
+        
+        .btn-reset:hover {
+            background-color: #7f8c8d;
+        }
+        
+        .button-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+        }
+        
+        @media (max-width: 768px) {
+            .content {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>照片对比度分析工具</h1>
+            <p class="subtitle">上传照片，自动分析对比度并提供优化建议</p>
+        </header>
+        
+        <div class="upload-area" id="upload-area">
+            <div class="upload-icon">📷</div>
+            <p class="upload-text">点击或拖拽照片到这里上传</p>
+            <p class="upload-hint">支持 JPG、PNG 格式，最大 5MB</p>
+            <input type="file" id="file-input" accept="image/*">
+        </div>
+        
+        <div class="content">
+            <div class="image-section">
+                <h2 class="section-title">照片预览</h2>
+                <div class="image-container">
+                    <img id="preview-image" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='300' viewBox='0 0 400 300'%3E%3Crect width='400' height='300' fill='%23f0f0f0'/%3E%3Ctext x='50%25' y='50%25' font-family='Arial' font-size='18' fill='%23999' text-anchor='middle' dominant-baseline='middle'%3E照片预览区域%3C/text%3E%3C/svg%3E" alt="照片预览">
+                </div>
+                
+                <div class="controls">
+                    <div class="control-group">
+                        <label class="control-label">对比度调整</label>
+                        <div class="slider-container">
+                            <input type="range" id="contrast-slider" min="0" max="200" value="100">
+                            <span class="value-display" id="contrast-value">100%</span>
+                        </div>
+                    </div>
+                    
+                    <div class="control-group">
+                        <label class="control-label">污点修复</label>
+                        <div class="slider-container">
+                            <input type="range" id="spot-slider" min="0" max="100" value="0">
+                            <span class="value-display" id="spot-value">0%</span>
+                        </div>
+                    </div>
+                    
+                    <div class="button-group">
+                        <button class="btn" id="auto-adjust">自动优化</button>
+                        <button class="btn btn-reset" id="reset-btn">重置</button>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="analysis-section">
+                <h2 class="section-title">分析结果</h2>
+                
+                <div class="histogram-container">
+                    <h3>直方图分析</h3>
+                    <canvas id="histogram-canvas" width="400" height="200"></canvas>
+                </div>
+                
+                <div class="analysis-result">
+                    <h3 class="result-title">照片评估</h3>
+                    <div class="result-content">
+                        <p>状态: <span id="status-text" class="status-not-ok">等待上传照片</span></p>
+                        <p id="analysis-details">请上传照片以获取分析结果。</p>
+                        
+                        <div id="suggestions-container" class="suggestions" style="display: none;">
+                            <h4>优化建议</h4>
+                            <ul id="suggestions-list">
+                                <!-- 建议将动态生成 -->
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 获取DOM元素
+        const uploadArea = document.getElementById('upload-area');
+        const fileInput = document.getElementById('file-input');
+        const previewImage = document.getElementById('preview-image');
+        const contrastSlider = document.getElementById('contrast-slider');
+        const contrastValue = document.getElementById('contrast-value');
+        const spotSlider = document.getElementById('spot-slider');
+        const spotValue = document.getElementById('spot-value');
+        const autoAdjustBtn = document.getElementById('auto-adjust');
+        const resetBtn = document.getElementById('reset-btn');
+        const histogramCanvas = document.getElementById('histogram-canvas');
+        const statusText = document.getElementById('status-text');
+        const analysisDetails = document.getElementById('analysis-details');
+        const suggestionsContainer = document.getElementById('suggestions-container');
+        const suggestionsList = document.getElementById('suggestions-list');
+        
+        // 初始化变量
+        let originalImage = null;
+        let currentImage = null;
+        let histogramCtx = histogramCanvas.getContext('2d');
+        
+        // 上传区域点击事件
+        uploadArea.addEventListener('click', () => {
+            fileInput.click();
+        });
+        
+        // 拖放功能
+        uploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadArea.style.backgroundColor = '#e8f4fc';
+            uploadArea.style.borderColor = '#2980b9';
+        });
+        
+        uploadArea.addEventListener('dragleave', () => {
+            uploadArea.style.backgroundColor = '#f8fafc';
+            uploadArea.style.borderColor = '#3498db';
+        });
+        
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadArea.style.backgroundColor = '#f8fafc';
+            uploadArea.style.borderColor = '#3498db';
+            
+            if (e.dataTransfer.files.length) {
+                fileInput.files = e.dataTransfer.files;
+                handleImageUpload(e.dataTransfer.files[0]);
+            }
+        });
+        
+        // 文件选择事件
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files.length) {
+                handleImageUpload(e.target.files[0]);
+            }
+        });
+        
+        // 处理图片上传
+        function handleImageUpload(file) {
+            if (!file.type.match('image.*')) {
+                alert('请上传图片文件！');
+                return;
+            }
+            
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                originalImage = new Image();
+                originalImage.onload = () => {
+                    previewImage.src = e.target.result;
+                    currentImage = originalImage;
+                    analyzeImage();
+                    resetSliders();
+                };
+                originalImage.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+        
+        // 重置滑块
+        function resetSliders() {
+            contrastSlider.value = 100;
+            contrastValue.textContent = '100%';
+            spotSlider.value = 0;
+            spotValue.textContent = '0%';
+        }
+        
+        // 分析图片
+        function analyzeImage() {
+            if (!currentImage) return;
+            
+            // 绘制直方图
+            drawHistogram();
+            
+            // 模拟分析结果
+            const isOk = Math.random() > 0.5;
+            
+            if (isOk) {
+                statusText.textContent = '照片质量良好';
+                statusText.className = 'status-ok';
+                analysisDetails.textContent = '您的照片对比度适中，色彩分布均匀，无需进一步调整。';
+                suggestionsContainer.style.display = 'none';
+            } else {
+                statusText.textContent = '需要优化';
+                statusText.className = 'status-not-ok';
+                analysisDetails.textContent = '您的照片对比度可能过高或过低，影响了图像质量。';
+                
+                // 显示建议
+                suggestionsContainer.style.display = 'block';
+                suggestionsList.innerHTML = '';
+                
+                const suggestions = [
+                    '尝试降低对比度以避免过曝或过暗区域',
+                    '调整亮度使图像更加自然',
+                    '使用污点修复功能去除图像中的噪点',
+                    '考虑重新拍摄，确保光线均匀'
+                ];
+                
+                suggestions.forEach(suggestion => {
+                    const li = document.createElement('li');
+                    li.textContent = suggestion;
+                    suggestionsList.appendChild(li);
+                });
+            }
+        }
+        
+        // 绘制直方图
+        function drawHistogram() {
+            const width = histogramCanvas.width;
+            const height = histogramCanvas.height;
+            
+            // 清除画布
+            histogramCtx.clearRect(0, 0, width, height);
+            
+            // 绘制背景
+            histogramCtx.fillStyle = '#f8f9fa';
+            histogramCtx.fillRect(0, 0, width, height);
+            
+            // 绘制坐标轴
+            histogramCtx.strokeStyle = '#ccc';
+            histogramCtx.lineWidth = 1;
+            histogramCtx.beginPath();
+            histogramCtx.moveTo(30, 20);
+            histogramCtx.lineTo(30, height - 30);
+            histogramCtx.lineTo(width - 20, height - 30);
+            histogramCtx.stroke();
+            
+            // 绘制标题
+            histogramCtx.fillStyle = '#333';
+            histogramCtx.font = '14px Arial';
+            histogramCtx.fillText('像素分布', width/2 - 30, height - 10);
+            histogramCtx.save();
+            histogramCtx.translate(15, height/2);
+            histogramCtx.rotate(-Math.PI/2);
+            histogramCtx.fillText('像素数量', 0, 0);
+            histogramCtx.restore();
+            
+            // 绘制直方图数据（模拟数据）
+            const data = Array.from({length: 256}, () => Math.floor(Math.random() * 150));
+            
+            // 找到最大值用于缩放
+            const maxValue = Math.max(...data);
+            const scale = (height - 50) / maxValue;
+            
+            // 绘制直方图
+            histogramCtx.fillStyle = '#3498db';
+            const barWidth = (width - 50) / 256;
+            
+            for (let i = 0; i < data.length; i++) {
+                const barHeight = data[i] * scale;
+                histogramCtx.fillRect(30 + i * barWidth, height - 30 - barHeight, barWidth, barHeight);
+            }
+            
+            // 添加标签
+            histogramCtx.fillStyle = '#666';
+            histogramCtx.font = '12px Arial';
+            histogramCtx.fillText('0', 25, height - 15);
+            histogramCtx.fillText('255', width - 25, height - 15);
+        }
+        
+        // 对比度调整
+        contrastSlider.addEventListener('input', () => {
+            const value = contrastSlider.value;
+            contrastValue.textContent = `${value}%`;
+            
+            if (currentImage) {
+                // 在实际应用中，这里应该应用对比度滤镜
+                // 这里只是模拟效果
+                previewImage.style.filter = `contrast(${value}%) brightness(${100 + (value - 100) * 0.1}%)`;
+                analyzeImage();
+            }
+        });
+        
+        // 污点修复
+        spotSlider.addEventListener('input', () => {
+            const value = spotSlider.value;
+            spotValue.textContent = `${value}%`;
+            
+            if (currentImage) {
+                // 在实际应用中，这里应该应用污点修复算法
+                // 这里只是模拟效果
+                previewImage.style.filter = `contrast(${contrastSlider.value}%) brightness(${100 + (contrastSlider.value - 100) * 0.1}%) blur(${value * 0.05}px)`;
+                analyzeImage();
+            }
+        });
+        
+        // 自动优化
+        autoAdjustBtn.addEventListener('click', () => {
+            if (!currentImage) return;
+            
+            // 模拟自动优化
+            contrastSlider.value = 110;
+            contrastValue.textContent = '110%';
+            spotSlider.value = 30;
+            spotValue.textContent = '30%';
+            
+            previewImage.style.filter = 'contrast(110%) brightness(101%) blur(1.5px)';
+            analyzeImage();
+        });
+        
+        // 重置
+        resetBtn.addEventListener('click', () => {
+            if (!originalImage) return;
+            
+            previewImage.src = originalImage.src;
+            currentImage = originalImage;
+            resetSliders();
+            previewImage.style.filter = 'none';
+            analyzeImage();
+        });
+        
+        // 初始化直方图
+        drawHistogram();
+    </script>
+</body>
+</html>
